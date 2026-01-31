@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>♟️ Sesli Satranç</title>
+
+<style>
+body {
+  background:#121212;
+  color:#fff;
+  font-family: monospace;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+#board {
+  display:grid;
+  grid-template-columns:repeat(8,80px);
+  grid-template-rows:repeat(8,80px);
+  border:px solid #444;
+}
+
+.cell {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:34px;
+}
+
+.light { background:#f0d9b5; }
+.dark  { background:#b58863; }
+
+.white-piece { color:#fff; text-shadow:0 0 3px #000; }
+.black-piece { color:#000; }
+
+button {
+  margin:10px;
+  padding:10px 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎙️ Sesli Satranç</h1>
+<h3 id="info"></h3>
+
+<div id="board"></div>
+
+<button onclick="makeMove()">🎤 Hamle Yap</button>
+<button onclick="resetGame()">🔄 Tahtayı Sıfırla</button>
+
+<p id="log">Hazır...</p>
+
+<script>
+const pieceMap = {
+  r:'♜', n:'♞', b:'♝', q:'♛', k:'♚', p:'♟',
+  R:'♖', N:'♘', B:'♗', Q:'♕', K:'♔', P:'♙'
+};
+
+let playerColor = "white";
+
+async function loadColor(){
+  const res = await fetch("/color");
+  playerColor = await res.text();
+  document.getElementById("info").innerText =
+    playerColor === "white"
+    ? "Sen BEYAZ taşlarla oynuyorsun."
+    : "Sen SİYAH taşlarla oynuyorsun.";
+}
+
+async function updateBoard(){
+  const res = await fetch("/board");
+  const text = await res.text();
+
+  const rows = text.trim().split("\n");
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+
+  const displayRows = playerColor === "white" ? rows : rows.reverse();
+
+  displayRows.forEach((row, i) => {
+    const cols = playerColor === "white"
+      ? row.split(" ")
+      : row.split(" ").reverse();
+
+    cols.forEach((c, j) => {
+      const cell = document.createElement("div");
+      cell.className = "cell " + ((i+j)%2===0 ? "light":"dark");
+
+      if(c !== "."){
+        cell.innerText = pieceMap[c];
+        cell.classList.add(c === c.toUpperCase() ? "white-piece":"black-piece");
+      }
+      board.appendChild(cell);
+    });
+  });
+}
+
+async function makeMove(){
+  const res = await fetch("/move",{method:"POST"});
+  document.getElementById("log").innerText = await res.text();
+  updateBoard();
+}
+
+async function resetGame(){
+  await fetch("/reset",{method:"POST"});
+  await loadColor();
+  updateBoard();
+}
+
+loadColor().then(updateBoard);
+</script>
+
+</body>
+</html>
